@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookWook Reader</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h2>All Books</h2>
+  <div id="bookList">Loading books...</div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPH5IfSKXKHSau2M4wCToX2MxBrBbvNY0",
+      authDomain: "bookwook-web.firebaseapp.com",
+      projectId: "bookwook-web",
+      storageBucket: "bookwook-web.appspot.com",
+      messagingSenderId: "411419095149",
+      appId: "1:411419095149:web:543b9780fe2c406c9a8f64"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    db.collection("books").orderBy("timestamp", "desc").get().then(snapshot => {
+      let html = "";
+      snapshot.forEach(doc => {
+        const b = doc.data();
+        html += `
+          <div class="book-entry">
+            <h3>${b.title}</h3>
+            <div class="author">by ${b.author}</div>
+            <div class="genre">Genre: ${b.genre}</div>
+            <div class="stats">👍 ${b.likes} | 👎 ${b.dislikes}</div>
+            <p>${b.content}</p>
+          </div>
+        `;
+      });
+      document.getElementById("bookList").innerHTML = html || "<p>No books found.</p>";
+    }).catch(err => {
+      console.error("Error loading books:", err);
+      document.getElementById("bookList").innerHTML = "<p>Failed to load books.</p>";
+    });
+  </script>
+</body>
+</html>

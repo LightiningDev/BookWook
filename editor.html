@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BookWook — Create Book</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    const author = sessionStorage.getItem("authorName");
+    if (!author) window.location.href = "auth.html";
+  </script>
+</head>
+<body>
+  <form id="bookForm">
+    <h2>Create a New Book</h2>
+    <input type="text" id="title" placeholder="Book Title" required />
+    <input type="text" id="genre" placeholder="Genre" required />
+    <textarea id="content" placeholder="Write your story..." rows="10" required></textarea>
+    <button type="submit">📚 Publish</button>
+  </form>
+
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPH5IfSKXKHSau2M4wCToX2MxBrBbvNY0",
+      authDomain: "bookwook-web.firebaseapp.com",
+      projectId: "bookwook-web",
+      storageBucket: "bookwook-web.appspot.com",
+      messagingSenderId: "411419095149",
+      appId: "1:411419095149:web:543b9780fe2c406c9a8f64"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    document.getElementById("bookForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const genre = document.getElementById("genre").value.trim();
+      const content = document.getElementById("content").value.trim();
+      if (!title || !genre || !content) return alert("Fill in all fields");
+
+      await db.collection("books").add({
+        title,
+        genre,
+        content,
+        author,
+        likes: 0,
+        dislikes: 0,
+        voters: {},
+        timestamp: new Date()
+      });
+
+      alert("Book published!");
+      window.location.href = "profile.html";
+    });
+  </script>
+</body>
+</html>

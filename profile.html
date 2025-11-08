@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BookWook — Profile</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    const author = sessionStorage.getItem("authorName");
+    if (!author) window.location.href = "auth.html";
+  </script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="nav-left">
+      <button onclick="window.location.href='editor.html'">✏️ Create Book</button>
+    </div>
+    <div class="profile-right" onclick="toggleEditor()">
+      <img id="avatarThumb" src="https://placehold.co/40x40" alt="Avatar" />
+      <span id="username">Loading...</span>
+    </div>
+  </div>
+
+  <div id="profileEditor" style="display:none;">
+    <h3>Edit Profile</h3>
+    <input type="file" id="avatarFile" accept="image/*" />
+    <textarea id="bio" placeholder="Write your bio..."></textarea>
+    <button onclick="saveProfile()">💾 Save Profile</button>
+  </div>
+
+  <div id="bookList" style="max-width:600px; margin:120px auto 40px;"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPH5IfSKXKHSau2M4wCToX2MxBrBbvNY0",
+      authDomain: "bookwook-web.firebaseapp.com",
+      projectId: "bookwook-web",
+      storageBucket: "bookwook-web.appspot.com",
+      messagingSenderId: "411419095149",
+      appId: "1:411419095149:web:543b9780fe2c406c9a8f64"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const ref = db.collection("users").doc("users").collection(author).doc("LOL");
+    let avatarPreview = "";
+
+    ref.get().then(doc => {
+      if (!doc.exists) return;
+      const data = doc.data();
+      document.getElementById("username").textContent = author;
+      document.getElementById("bio").value = data.bio || "";
+      document.getElementById("avatarThumb").src = data.avatar || "https://placehold.co/40x40";
+      avatarPreview = data.avatar || "";
+    });
+
+    document.getElementById("avatarFile").addEventListener("change", function () {
+      const file = this.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("avatarThumb").src = e.target.result;
+        avatarPreview = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function toggleEditor() {
+      const editor = document.getElementById("profileEditor");
+      editor.style.display = editor.style.display === "none" ? "block" : "none";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function saveProfile() {
+      const bio = document.getElementById("bio").value.trim();
+      const avatar = avatarPreview || document.getElementById("avatarThumb").src;
+      ref.update({ bio, avatar }).then(() => {
+        alert("Profile updated!");
+        toggleEditor();
+      });
+    }
+
+    db.collection("books").orderBy("timestamp", "desc").get().then(snapshot => {
+      const container = document.getElementById("bookList");
+      snapshot.forEach(doc => {
+        const book = doc.data();
+        const bookId = doc.id;
+        const button = document.createElement("button");
+        button.style = `
+          width: 100%;
+          text-align: left;
+          background: white;
+          border: none;
+          padding: 20px;
+          margin-bottom: 20px;
+          border-radius: 12px;
+          box-shadow: 0 0 10px rgba(0,0,0,0.1);
+          cursor: pointer;
+        `;
+        button.onclick = () => {
+          window.location.href = "book.html?id=" + bookId;
+        };
+        button.innerHTML = `
+          <div style="font-weight:bold; font-size:1.2em;">${book.title}</div>
+          <div style="color:#0077cc;">by ${book.author}</div>
+          <div style="margin:5px 0;">Genre: ${book.genre}</div>
+          <div style="margin:5px 0;">👍 ${book.likes || 0} | 👎 ${book.dislikes || 0}</div>
+        `;
+        container.appendChild(button);
+      });
+    });
+  </script>
+</body>
+</html>

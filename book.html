@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BookWook — Read Book</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="nav-left">
+      <button onclick="window.location.href='profile.html'">🏠 Home</button>
+    </div>
+  </div>
+
+  <div class="book-entry">
+    <div class="book-header">
+      <div class="book-title" id="bookTitle">Loading...</div>
+      <div class="vote-buttons">
+        <button id="likeBtn" onclick="vote('likes')">👍 0</button>
+        <button id="dislikeBtn" onclick="vote('dislikes')">👎 0</button>
+      </div>
+    </div>
+    <div class="book-genre" id="bookGenre">Genre: ...</div>
+    <div class="book-content" id="bookContent"></div>
+    <div class="delete-section" id="deleteSection"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAPH5IfSKXKHSau2M4wCToX2MxBrBbvNY0",
+      authDomain: "bookwook-web.firebaseapp.com",
+      projectId: "bookwook-web",
+      storageBucket: "bookwook-web.appspot.com",
+      messagingSenderId: "411419095149",
+      appId: "1:411419095149:web:543b9780fe2c406c9a8f64"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const author = sessionStorage.getItem("authorName");
+    const bookId = new URLSearchParams(location.search).get("id");
+    const ref = db.collection("books").doc(bookId);
+
+    let bookData = null;
+
+    ref.get().then(doc => {
+      if (!doc.exists) return alert("Book not found");
+      bookData = doc.data();
+
+      document.getElementById("bookTitle").textContent = bookData.title;
+      document.getElementById("bookGenre").textContent = "Genre: " + (bookData.genre || "Unknown");
+      document.getElementById("bookContent").textContent = bookData.content;
+      document.getElementById("likeBtn").textContent = "👍 " + (bookData.likes || 0);
+      document.getElementById("dislikeBtn").textContent = "👎 " + (bookData.dislikes || 0);
+
+      if (bookData.author === author) {
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "🗑️ Delete Book";
+        delBtn.style = `
+          margin-top: 20px;
+          background-color: #cc0000;
+          color: white;
+          border: none;
+          padding: 10px 20px;
+          border-radius: 8px;
+          font-weight: bold;
+          cursor: pointer;
+        `;
+        delBtn.onclick = confirmDelete;
+        document.getElementById("deleteSection").appendChild(delBtn);
+      }
+    });
+
+    function vote(type) {
+      if (!author) return alert("Login required to vote");
+      if (type !== "likes" && type !== "dislikes") return alert("Invalid vote type");
+
+      ref.get().then(doc => {
+        if (!doc.exists) return alert("Book not found");
+        const book = doc.data();
+
+        // Initialize fields if missing
+        if (typeof book.likes !== "number") book.likes = 0;
+        if (typeof book.dislikes !== "number") book.dislikes = 0;
+        if (!book.voters) book.voters = {};
+
+        const voters = book.voters;
+        const current = voters[author];
+
+        // Toggle logic
+        if (current === type) {
+          delete voters[author];
+          book[type] = Math.max(0, book[type] - 1);
+        } else {
+          if (current === "likes") book.likes = Math.max(0, book.likes - 1);
+          if (current === "dislikes") book.dislikes = Math.max(0, book.dislikes - 1);
+          voters[author] = type;
+          book[type] += 1;
+        }
+
+        ref.update({
+          voters,
+          likes: book.likes,
+          dislikes: book.dislikes
+        }).then(() => {
+          document.getElementById("likeBtn").textContent = "👍 " + book.likes;
+          document.getElementById("dislikeBtn").textContent = "👎 " + book.dislikes;
+        }).catch(err => {
+          console.error("Error updating vote:", err);
+          alert("Failed to record vote.");
+        });
+      }).catch(err => {
+        console.error("Error fetching book:", err);
+        alert("Failed to fetch book.");
+      });
+    }
+
+    async function confirmDelete() {
+      const password = prompt("Enter your password to confirm deletion:");
+      if (!password) return;
+
+      const hashed = await hashPassword(password);
+      const userRef = db.collection("users").doc("users").collection(author).doc("LOL");
+      const userDoc = await userRef.get();
+      if (!userDoc.exists) return alert("User not found");
+
+      const stored = userDoc.data().password;
+      if (stored !== hashed) return alert("Incorrect password");
+
+      await ref.delete();
+      alert("Book deleted!");
+      window.location.href = "profile.html";
+    }
+
+    async function hashPassword(password) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(password);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+  </script>
+</body>
+</html>
